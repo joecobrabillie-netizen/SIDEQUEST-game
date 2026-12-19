@@ -1,0 +1,6 @@
+{
+  "name": "SIDEQUEST — La Place Centrale",
+  "description": "La Place Centrale de SIDEQUEST, un monde médiéval fantastique en 3D cartoon semi-réaliste stylisée réalisé avec Three.js.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
