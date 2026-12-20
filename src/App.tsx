@@ -1,20 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SidequestScene, type DistrictScreenMarker } from './scene/SidequestScene';
-import {
-  INITIAL_EXPLORATION_STATE,
-  type DistrictId,
-  type ExplorationState,
-} from './scene/explorationCatalog';
-import type { ActiveWorldScene } from './scene/artisanSceneTransition';
-import type { ArtisanSelectionSnapshot } from './scene/artisanPlaceSelection';
+import { SidequestScene } from './scene/SidequestScene';
 import { detectTouchEnvironment } from './scene/playerControls';
 import { SceneHUD } from './components/SceneHUD';
-
-const EMPTY_ARTISAN_SELECTION: ArtisanSelectionSnapshot = {
-  hoveredId: null,
-  selectedId: null,
-  activeLabels: [],
-};
 
 function probeTouchScreen(): boolean {
   if (typeof window === 'undefined') return false;
@@ -31,36 +18,19 @@ export default function App() {
   const sceneRef = useRef<SidequestScene | null>(null);
 
   const [isTouchDevice, setIsTouchDevice] = useState<boolean>(() => probeTouchScreen());
-  const [exploration, setExploration] = useState<ExplorationState>(INITIAL_EXPLORATION_STATE);
-  const [activeWorldScene, setActiveWorldScene] = useState<ActiveWorldScene>('universe');
-  const [transitionFade, setTransitionFade] = useState<{ opacity: number; active: boolean }>({
-    opacity: 0,
-    active: false,
-  });
-  const [districtMarkers, setDistrictMarkers] = useState<DistrictScreenMarker[]>([]);
-  const [artisanSelection, setArtisanSelection] =
-    useState<ArtisanSelectionSnapshot>(EMPTY_ARTISAN_SELECTION);
-  const [dockOpen, setDockOpen] = useState<boolean>(() => !probeTouchScreen());
+  const [currentArea, setCurrentArea] = useState<string>('Place Centrale');
   const [webglError, setWebglError] = useState<string | null>(null);
 
   useEffect(() => {
     const syncTouchState = () => {
       const next = probeTouchScreen();
-      setIsTouchDevice((prev) => {
-        if (prev !== next && next) {
-          setDockOpen(false);
-        }
-        return prev === next ? prev : next;
-      });
+      setIsTouchDevice((prev) => (prev === next ? prev : next));
     };
 
     const coarseMql = window.matchMedia?.('(pointer: coarse)');
     const onTouchPointer = (event: PointerEvent) => {
       if (event.pointerType === 'touch') {
-        setIsTouchDevice((prev) => {
-          if (!prev) setDockOpen(false);
-          return true;
-        });
+        setIsTouchDevice(true);
       }
     };
 
@@ -86,25 +56,8 @@ export default function App() {
         onContextRestored: () => {
           setWebglError(null);
         },
-        onExplorationChange: (nextState) => {
-          setExploration(nextState);
-        },
-        onDistrictMarkersChange: (markers) => {
-          setDistrictMarkers(markers);
-        },
-        onWorldSceneChange: (sceneId) => {
-          setActiveWorldScene(sceneId);
-          if (sceneId === 'artisan-scene') {
-            setDockOpen(false);
-          } else if (!probeTouchScreen()) {
-            setDockOpen(true);
-          }
-        },
-        onSceneTransitionFade: (opacity, active) => {
-          setTransitionFade({ opacity, active });
-        },
-        onArtisanSelectionChange: (snapshot) => {
-          setArtisanSelection(snapshot);
+        onCurrentAreaChange: (areaName) => {
+          setCurrentArea(areaName);
         },
       });
       sceneRef.current = instance;
@@ -122,53 +75,13 @@ export default function App() {
     };
   }, []);
 
-  const handleSelectDistrict = useCallback((id: DistrictId) => {
-    sceneRef.current?.selectDistrict(id);
-  }, []);
-
-  const handleSelectElement = useCallback((id: string) => {
-    sceneRef.current?.selectElement(id);
-  }, []);
-
-  const handleEnterInterior = useCallback((id?: string) => {
-    sceneRef.current?.enterInterior(id);
-  }, []);
-
-  const handleExitInterior = useCallback(() => {
-    sceneRef.current?.exitInterior();
-  }, []);
-
-  const handleBackToDistrict = useCallback(() => {
-    sceneRef.current?.backToDistrict();
-  }, []);
-
-  const handleGoToOverview = useCallback(() => {
-    sceneRef.current?.goToOverview();
-  }, []);
-
-  const handleSelectArtisanPlace = useCallback((id: string | null) => {
-    sceneRef.current?.selectArtisanPlace(id);
-  }, []);
-
-  const handleHoverArtisanPlace = useCallback((id: string | null) => {
-    sceneRef.current?.hoverArtisanPlace(id);
-  }, []);
-
-  const handleReturnToUniverse = useCallback(() => {
-    sceneRef.current?.returnToUniverse();
-  }, []);
-
-  const handleToggleDock = useCallback(() => {
-    setDockOpen((prev) => !prev);
-  }, []);
-
   const handleJoystickMove = useCallback((x: number, y: number) => {
     sceneRef.current?.setJoystickInput(x, y);
   }, []);
 
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden bg-[#BFE3F2] touch-none">
-      {/* Dedicated isolated WebGL canvas mount — never re-mounted on HUD updates */}
+      {/* Dedicated isolated WebGL canvas mount — continuous seamless world with zero loading cuts */}
       <div
         ref={canvasMountRef}
         data-testid="scene-root"
@@ -183,7 +96,7 @@ export default function App() {
         >
           <div className="max-w-md rounded-xl border border-[#7A5236]/25 bg-[#F7F0E2] p-6 text-center shadow-md">
             <h2 className="text-xl font-bold text-[#4A3222]">
-              SIDEQUEST — Exploration du monde
+              SIDEQUEST — Monde continu
             </h2>
             <p className="font-ui mt-2 text-sm text-[#6B4E37]">{webglError}</p>
             <button
@@ -197,36 +110,11 @@ export default function App() {
         </div>
       ) : (
         <SceneHUD
-          exploration={exploration}
-          activeWorldScene={activeWorldScene}
-          districtMarkers={districtMarkers}
-          artisanSelection={artisanSelection}
-          dockOpen={dockOpen}
+          currentArea={currentArea}
           isTouchDevice={isTouchDevice}
-          onSelectDistrict={handleSelectDistrict}
-          onSelectElement={handleSelectElement}
-          onSelectArtisanPlace={handleSelectArtisanPlace}
-          onHoverArtisanPlace={handleHoverArtisanPlace}
-          onEnterInterior={handleEnterInterior}
-          onExitInterior={handleExitInterior}
-          onBackToDistrict={handleBackToDistrict}
-          onGoToOverview={handleGoToOverview}
-          onReturnToUniverse={handleReturnToUniverse}
-          onToggleDock={handleToggleDock}
           onJoystickMove={handleJoystickMove}
         />
       )}
-
-      {/* 1-second progressive crossfade veil between Universe view and standalone Quartier des Artisans scene */}
-      <div
-        aria-hidden="true"
-        data-testid="scene-transition-fade"
-        data-transition-active={transitionFade.active ? 'true' : 'false'}
-        style={{ opacity: transitionFade.opacity }}
-        className={`fixed inset-0 z-30 bg-[#E6EFF2] ${
-          transitionFade.active ? 'pointer-events-auto' : 'pointer-events-none'
-        }`}
-      />
     </main>
   );
 }

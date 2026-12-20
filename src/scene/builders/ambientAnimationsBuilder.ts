@@ -299,19 +299,19 @@ export function buildAmbientAnimations(
   waterFlowGroup.name = 'FlowingWaterOverlays';
   let waterFlowSurfaces = 0;
 
-  // 3a. Adventure Lands 8-unit-wide stream continuous current
+  // 3a. Adventure Lands 8-unit-wide stream continuous current (parented inside adventure group)
   const streamOverlay = new THREE.Mesh(unitPlaneGeo, streamFlowMat);
   streamOverlay.position.set(0, 0.198, ADVENTURE_CONFIG.streamCenterZ);
   streamOverlay.scale.set(ADVENTURE_CONFIG.width, 1, ADVENTURE_CONFIG.streamWidth - 0.35);
-  waterFlowGroup.add(streamOverlay);
+  districtGroups.adventure.add(streamOverlay);
   waterFlowSurfaces++;
 
-  // 3b. Garden des Rencontres 2 ponds (12x8) gentle drifting sheen
+  // 3b. Garden des Rencontres 2 ponds (12x8) gentle drifting sheen (parented inside garden group)
   for (const pond of GARDEN_PONDS) {
     const pOverlay = new THREE.Mesh(unitPlaneGeo, pondFlowMat);
     pOverlay.position.set(pond.x, 0.358, pond.z);
     pOverlay.scale.set(pond.width - 1.45, 1, pond.depth - 1.45);
-    waterFlowGroup.add(pOverlay);
+    districtGroups.garden.add(pOverlay);
     waterFlowSurfaces++;
   }
 
@@ -332,7 +332,7 @@ export function buildAmbientAnimations(
   swirlingDiscs.push({ mesh: centralUpperFlow, speedSign: -1.35 });
   waterFlowSurfaces++;
 
-  // 3d. Cité des Lanternes 2 decorative 8u fountains swirling lower & upper surfaces
+  // 3d. Cité des Lanternes 2 decorative 8u fountains swirling lower & upper surfaces (parented inside lanterns group)
   for (let i = 0; i < LANTERN_FOUNTAINS.length; i++) {
     const f = LANTERN_FOUNTAINS[i];
     const sign = i % 2 === 0 ? 1 : -1;
@@ -340,14 +340,14 @@ export function buildAmbientAnimations(
     const lower = new THREE.Mesh(unitDiscGeo, fountainFlowMat);
     lower.position.set(f.x, 1.048, f.z);
     lower.scale.setScalar(f.radius - 0.72);
-    waterFlowGroup.add(lower);
+    districtGroups.lanterns.add(lower);
     swirlingDiscs.push({ mesh: lower, speedSign: sign * 0.9 });
     waterFlowSurfaces++;
 
     const upper = new THREE.Mesh(unitDiscGeo, fountainFlowMat);
     upper.position.set(f.x, 3.028, f.z);
     upper.scale.setScalar(1.38);
-    waterFlowGroup.add(upper);
+    districtGroups.lanterns.add(upper);
     swirlingDiscs.push({ mesh: upper, speedSign: -sign * 1.25 });
     waterFlowSurfaces++;
   }

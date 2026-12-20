@@ -15,16 +15,7 @@ export function buildTerrainAndPlaza(materials: MaterialLibrary): TerrainBuildRe
 
   const { terrainSize, terrainHalf, plazaSize, plazaHalf, pathWidth, pathHalfWidth } = WORLD_CONFIG;
 
-  // 1. Soft horizon meadow skirt below y = -0.06 so the 80x80 plateau never floats over a void
-  const skirtGeo = new THREE.CircleGeometry(185, 48);
-  skirtGeo.rotateX(-Math.PI / 2);
-  disposables.push(skirtGeo);
-  const skirtMesh = new THREE.Mesh(skirtGeo, materials.meadowSkirt);
-  skirtMesh.position.y = -0.14;
-  skirtMesh.receiveShadow = true;
-  group.add(skirtMesh);
-
-  // 2. Compact 80 x 80 main lush terrain plate
+  // 1. Compact 80 x 80 main lush terrain plate (continuous valley ground is provided by organicRoadsBuilder)
   const terrainGeo = new THREE.BoxGeometry(terrainSize, 0.24, terrainSize, 1, 1, 1);
   disposables.push(terrainGeo);
   const terrainMesh = new THREE.Mesh(terrainGeo, materials.meadow);
@@ -33,24 +24,7 @@ export function buildTerrainAndPlaza(materials: MaterialLibrary): TerrainBuildRe
   terrainMesh.name = 'MainTerrain80x80';
   group.add(terrainMesh);
 
-  // Subtle earthen rim along the 80x80 meadow perimeter
-  const rimStripH = 0.09;
-  const rimThickness = 0.7;
-  const rimNSGeo = new THREE.BoxGeometry(terrainSize + rimThickness, rimStripH, rimThickness);
-  const rimEWGeo = new THREE.BoxGeometry(rimThickness, rimStripH, terrainSize + rimThickness);
-  disposables.push(rimNSGeo, rimEWGeo);
-
-  for (const sign of [-1, 1]) {
-    const ns = new THREE.Mesh(rimNSGeo, materials.foliageDeep);
-    ns.position.set(0, -0.03, sign * terrainHalf);
-    ns.receiveShadow = true;
-    group.add(ns);
-
-    const ew = new THREE.Mesh(rimEWGeo, materials.foliageDeep);
-    ew.position.set(sign * terrainHalf, -0.03, 0);
-    ew.receiveShadow = true;
-    group.add(ew);
-  }
+  // Seamless blend into continuous valley meadow (no hard square perimeter frame)
 
   // 3. Central 30 x 30 paved stone plaza (raised slightly at y = 0.04 to prevent Z-fighting)
   const plazaThickness = 0.1;
